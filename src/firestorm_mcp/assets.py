@@ -34,7 +34,11 @@ def inspect_asset(filename: str):
         up = findall("up_axis")
         images = []
         for item in findall("image"):
-            source = next((e.text for e in item.iter() if e.tag.rsplit("}", 1)[-1] == "init_from"), None)
+            init_from = next((e for e in item.iter() if e.tag.rsplit("}", 1)[-1] == "init_from"), None)
+            source = None
+            if init_from is not None:
+                ref = init_from.find("c:ref", ns) if ns else init_from.find("ref")
+                source = ((ref if ref is not None else init_from).text or "").strip() or None
             images.append({"id": item.get("id"), "source": source})
         primitives = []
         for kind in ("triangles", "polylist", "polygons", "lines", "trifans", "tristrips"):

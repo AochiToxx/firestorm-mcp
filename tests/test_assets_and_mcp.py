@@ -22,6 +22,29 @@ def test_collada_metadata():
     assert len(result["sha256"]) == 64
 
 
+@pytest.mark.parametrize(
+    "namespace,version,initializer,expected",
+    [
+        ("2005/11", "1.4.1", "<init_from>textures/map.png</init_from>", "textures/map.png"),
+        ("2008/03", "1.5.0", "<init_from><ref>textures/map.png</ref></init_from>", "textures/map.png"),
+        ("2008/03", "1.5.0", "<init_from>\n <ref>textures/map.png</ref>\n</init_from>", "textures/map.png"),
+        ("2008/03", "1.5.0", '<init_from>\n <hex format="PNG">abcd</hex>\n</init_from>', None),
+        ("2008/03", "1.5.0", "", None),
+    ],
+)
+def test_collada_image_reference(tmp_path, namespace, version, initializer, expected):
+    path = tmp_path / "asset.dae"
+    path.write_text(
+        f'<COLLADA xmlns="http://www.collada.org/{namespace}/COLLADASchema" version="{version}">'
+        f'<asset/><library_images><image id="diffuse">{initializer}</image></library_images></COLLADA>',
+        encoding="utf-8",
+    )
+
+    result = inspect_asset(str(path))
+    assert result["image_references"] == [{"id": "diffuse", "source": expected}]
+    assert result["simulator_verified"] is False
+
+
 def test_image_comparison_dimensions_and_difference(tmp_path):
     a, b, c = [tmp_path / name for name in ("a.png", "b.png", "diff.png")]
     Image.new("RGB", (32, 32), (10, 20, 30)).save(a)
