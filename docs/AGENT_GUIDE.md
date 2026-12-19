@@ -71,7 +71,7 @@ Native pickers require `connection_status.local_platform.native_file_dialogs:tru
 
 Imports can change the selected preview LOD. Select, commit and read it back before labelling a capture. Preview changes can invalidate displayed fees. Re-read the quote after them.
 
-Snapshots include PNGs, hashes and heuristic blank-frame flags. Inspect the image: nonblank does not establish freshness, subject or LOD. Pixel differences do not establish material/model correctness and may include unrelated UI changes.
+Snapshots include PNGs, hashes and heuristic blank-frame flags. The fully transparent check includes PNG palette and color-key transparency. Inspect the image: nonblank does not establish freshness, subject or LOD. Pixel differences do not establish material/model correctness and may include unrelated UI changes.
 
 ## Failure and cleanup
 
