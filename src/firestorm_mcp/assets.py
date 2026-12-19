@@ -51,10 +51,16 @@ def inspect_asset(filename: str):
             raise ValueError("glTF inspection is limited to 256 MiB")
         if suffix == ".glb":
             with path.open("rb") as stream:
-                magic, version, total = struct.unpack("<4sII", stream.read(12))
+                header = stream.read(12)
+                if len(header) != 12:
+                    raise ValueError("Invalid GLB v2 header")
+                magic, version, total = struct.unpack("<4sII", header)
                 if magic != b"glTF" or version != 2 or total != path.stat().st_size:
                     raise ValueError("Invalid GLB v2 header")
-                length, chunk_type = struct.unpack("<II", stream.read(8))
+                chunk = stream.read(8)
+                if len(chunk) != 8:
+                    raise ValueError("Invalid GLB JSON chunk")
+                length, chunk_type = struct.unpack("<II", chunk)
                 if chunk_type != 0x4E4F534A or length > total - 20:
                     raise ValueError("Invalid GLB JSON chunk")
                 data = json.loads(stream.read(length))
