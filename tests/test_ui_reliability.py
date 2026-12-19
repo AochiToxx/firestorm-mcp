@@ -173,3 +173,28 @@ def test_failed_camera_move_still_releases_mouse(tmp_path):
     with pytest.raises(RuntimeError, match="synthetic"):
         tools.call("mesh_preview_camera", {})
     assert operations[-1] == "mouseUp"
+
+
+@pytest.mark.parametrize("mode", ["P", "RGB"])
+def test_png_transparency_metadata_is_respected(tmp_path, mode):
+    path = tmp_path / "clear.png"
+    image = Image.new(mode, (2, 1))
+    if mode == "P":
+        image.putpalette([255, 0, 0, 0, 255, 0])
+        image.putdata([0, 1])
+        transparency = bytes([0, 0])
+    else:
+        transparency = (0, 0, 0)
+    image.save(path, transparency=transparency)
+    with Image.open(path) as png:
+        result = capture_quality(png)
+    assert result["blank_detected"]
+    assert "fully_transparent" in result["reasons"]
+
+
+def test_partially_visible_palette_is_not_fully_transparent():
+    image = Image.new("P", (2, 1))
+    image.putpalette([255, 0, 0, 0, 255, 0])
+    image.putdata([0, 1])
+    image.info["transparency"] = bytes([0, 255])
+    assert "fully_transparent" not in capture_quality(image)["reasons"]

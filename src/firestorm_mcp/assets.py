@@ -73,6 +73,9 @@ def inspect_asset(filename: str):
 
 def capture_quality(image):
     """Flag unusable flat frames without claiming that other frames show the subject."""
+    # PNG can encode transparency as a palette or color key without an A band.
+    if "transparency" in image.info and "A" not in image.getbands():
+        image = image.convert("RGBA")
     rgb = image.convert("RGB")
     extrema = rgb.getextrema()
     reasons = []
