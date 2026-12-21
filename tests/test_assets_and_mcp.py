@@ -94,3 +94,19 @@ def test_real_mcp_stdio_handshake_offline(tmp_path):
             missing = await session.call_tool("viewer_call", {"api": "missing", "operation": "missing"})
             assert missing.is_error
     asyncio.run(asyncio.wait_for(scenario(), 30))
+
+
+def test_collada_image_sources(tmp_path):
+    path = tmp_path / "images.dae"
+    path.write_text("""<COLLADA xmlns="http://www.collada.org/2008/03/COLLADASchema">
+        <library_images>
+            <image id="nested"><init_from><ref>textures/a.png</ref></init_from></image>
+            <image id="direct"><init_from>textures/b.png</init_from></image>
+            <image id="inline"><init_from><hex>0123</hex></init_from></image>
+        </library_images>
+    </COLLADA>""")
+    assert inspect_asset(str(path))["image_references"] == [
+        {"id": "nested", "source": "textures/a.png"},
+        {"id": "direct", "source": "textures/b.png"},
+        {"id": "inline", "source": None},
+    ]
