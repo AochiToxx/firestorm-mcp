@@ -34,7 +34,13 @@ def inspect_asset(filename: str):
         up = findall("up_axis")
         images = []
         for item in findall("image"):
-            source = next((e.text for e in item.iter() if e.tag.rsplit("}", 1)[-1] == "init_from"), None)
+            # COLLADA can wrap the URI in a ref element. Inline hex is not a path.
+            init = item.find(".//{*}init_from")
+            source = None
+            if init is not None:
+                ref = init.find("{*}ref")
+                text = ref.text if ref is not None else init.text
+                source = (text or "").strip() or None
             images.append({"id": item.get("id"), "source": source})
         primitives = []
         for kind in ("triangles", "polylist", "polygons", "lines", "trifans", "tristrips"):
