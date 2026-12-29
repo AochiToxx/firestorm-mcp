@@ -71,3 +71,26 @@ def test_client_never_follows_redirects(tmp_path, status):
         server.shutdown()
         server.server_close()
         thread.join(2)
+
+
+@pytest.mark.parametrize("status, body", [
+    (200, b"not JSON"), (200, b"[]"), (200, b"{}"), (200, b'{"result":null}'),
+    (500, b'{"error":null}'), (503, b'{"error":{"type":"busy","message":42}}'),
+])
+def test_malformed_bridge_reply_is_a_connection_error(tmp_path, monkeypatch, status, body):
+    import io
+
+    class StubOpener:
+        def open(self, request, timeout):
+            if status != 200:
+                raise urllib.error.HTTPError(request.full_url, status, "", {}, io.BytesIO(body))
+            return io.BytesIO(body)
+
+    monkeypatch.setattr(urllib.request, "build_opener", lambda *args: StubOpener())
+    (tmp_path / "connection.json").write_text(json.dumps({
+        "url": "http://127.0.0.1:8000/rpc", "token": "synthetic-only"}))
+    client = BridgeClient(tmp_path)
+    client.apis = {"existing": {}}
+    with pytest.raises(ConnectionError, match="Bridge"):
+        client.rpc("discover")
+    assert client.apis == {"existing": {}}
