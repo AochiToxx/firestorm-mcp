@@ -530,7 +530,7 @@ class Tools:
         def asset_inspect(filename: str):
             return inspect_asset(filename)
 
-        @reg("Compare two same-size images and save an absolute-difference PNG. Metrics do not establish semantic or material correctness.")
+        @reg("Compare two same-size images and save an RGB absolute-difference PNG. Alpha error is reported separately for images with transparency. Metrics do not establish semantic or material correctness.")
         def image_compare(reference: str, observed: str):
             out = self.captures / f"difference-{uuid.uuid4().hex[:12]}.png"
             result = compare_images(reference, observed, out)

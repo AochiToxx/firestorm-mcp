@@ -28,10 +28,31 @@ def test_image_comparison_dimensions_and_difference(tmp_path):
     Image.new("RGB", (32, 32), (20, 40, 60)).save(b)
     result = compare_images(str(a), str(b), c)
     assert result["mean_absolute_error_rgb_0_255"] == [10, 20, 30]
+    assert "mean_absolute_error_alpha_0_255" not in result
     assert result["semantic_match_verified"] is False
     Image.new("RGB", (64, 32)).save(b)
     with pytest.raises(ValueError, match="dimensions differ"):
         compare_images(str(a), str(b), c)
+
+
+@pytest.mark.parametrize("mode", ["RGBA", "P"])
+def test_comparison_detects_opacity_changes_with_identical_rgb(tmp_path, mode):
+    ref, obs, diff = [tmp_path / name for name in ("ref.png", "obs.png", "diff.png")]
+    Image.new("RGB", (2, 1), "red").save(ref)
+    if mode == "RGBA":
+        image = Image.new("RGBA", (2, 1), "red")
+        image.putpixel((0, 0), (255, 0, 0, 0))
+    else:
+        image = Image.new("P", (2, 1))
+        image.putpalette([255, 0, 0, 255, 0, 0])
+        image.putpixel((1, 0), 1)
+        image.info["transparency"] = 0
+    image.save(obs)
+    result = compare_images(str(ref), str(obs), diff)
+    assert result["mean_absolute_error_rgb_0_255"] == [0, 0, 0]
+    assert result["mean_absolute_error_alpha_0_255"] == 127.5
+    with Image.open(diff) as pixels:
+        assert pixels.getbbox() is None  # PNG still records RGB differences only.
 
 
 def test_no_false_connection_success(tmp_path):

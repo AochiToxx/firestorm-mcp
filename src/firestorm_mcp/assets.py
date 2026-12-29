@@ -97,7 +97,14 @@ def compare_images(reference: str, observed: str, output: Path):
         difference = ImageChops.difference(a, b)
         difference.save(output)
         stats = ImageStat.Stat(difference)
-        return {"reference": file_record(Path(reference)), "observed": file_record(Path(observed)),
+        result = {"reference": file_record(Path(reference)), "observed": file_record(Path(observed)),
                 "difference": str(output), "mean_absolute_error_rgb_0_255": stats.mean,
                 "evidence_kind": "pixel_comparison", "semantic_match_verified": False,
                 "note": "Lighting, camera, tone mapping and renderer differences affect this metric."}
+        if ref.has_transparency_data or obs.has_transparency_data:
+            # RGBA conversion also resolves palette transparency and treats RGB as opaque.
+            alpha = ImageChops.difference(ref.convert("RGBA").getchannel("A"),
+                                          obs.convert("RGBA").getchannel("A"))
+            result["mean_absolute_error_alpha_0_255"] = ImageStat.Stat(alpha).mean[0]
+            result["note"] += " The difference PNG shows RGB only. Alpha is measured separately."
+        return result
