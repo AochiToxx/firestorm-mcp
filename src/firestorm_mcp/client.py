@@ -35,16 +35,23 @@ class BridgeClient:
         try:
             # Explicitly bypass system proxies for this local-only connection.
             with urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect()).open(request, timeout=70) as response:
-                result = json.load(response)
+                try:
+                    result = json.load(response)
+                except ValueError:
+                    raise ConnectionError("Bridge returned an invalid JSON response") from None
+                if not isinstance(result, dict) or "result" not in result:
+                    raise ConnectionError("Bridge response is missing the result")
         except urllib.error.HTTPError as exc:
             try:
                 error = json.load(exc)["error"]
                 raise RuntimeError(error["type"] + ": " + error["message"]) from None
-            except (ValueError, KeyError):
+            except (ValueError, KeyError, TypeError):
                 raise ConnectionError(f"Bridge HTTP error {exc.code}") from None
         except urllib.error.URLError as exc:
             raise ConnectionError("Firestorm bridge is unavailable at the recorded endpoint. Check viewer/bridge state; do not restart a shared session solely for tool discovery.") from exc
         if method == "discover":
+            if not isinstance(result["result"], dict):
+                raise ConnectionError("Bridge returned an invalid API catalog")
             self.apis = result["result"]
         return result["result"]
 
